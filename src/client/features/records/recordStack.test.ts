@@ -2,6 +2,18 @@ import { describe, expect, it } from "vitest";
 import { appSearchSchema } from "@/client/features/records/recordStack";
 
 describe("the record stack in the URL", () => {
+  it("drops kinds without a separator and preserves valid references", () => {
+    expect(
+      appSearchSchema.parse({
+        record: "company1,company:acme,contact2,deal:d1,deal3",
+      }).record,
+    ).toBe("company:acme,deal:d1");
+
+    expect(
+      appSearchSchema.parse({ record: "contact2" }).record,
+    ).toBeUndefined();
+  });
+
   it("opens what still parses of a stale or hand-edited link, the newest ten at most", () => {
     expect(
       appSearchSchema.parse({

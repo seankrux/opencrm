@@ -58,7 +58,10 @@ export function parseAddress(input: string): Participant | null {
   if (!isEmailish(rawEmail)) return null;
 
   const rawName = angled?.[1]?.trim() ?? "";
-  const name = rawName.replace(/^"(.*)"$/, "$1").trim();
+  const quotedName = rawName.match(/^"(.*)"$/);
+  const name = (
+    quotedName ? quotedName[1].replace(/\\(.)/g, "$1") : rawName
+  ).trim();
 
   return { email: rawEmail, name: name || null };
 }
@@ -73,11 +76,24 @@ export function parseAddressList(
   let current = "";
   let inQuotes = false;
   let inAngles = false;
+  let escaped = false;
 
   for (const char of header) {
+    if (escaped) {
+      current += char;
+      escaped = false;
+      continue;
+    }
+    if (inQuotes && char === "\\") {
+      current += char;
+      escaped = true;
+      continue;
+    }
     if (char === '"') inQuotes = !inQuotes;
-    if (char === "<") inAngles = true;
-    if (char === ">") inAngles = false;
+    if (!inQuotes) {
+      if (char === "<") inAngles = true;
+      if (char === ">") inAngles = false;
+    }
 
     if (char === "," && !inQuotes && !inAngles) {
       parts.push(current);

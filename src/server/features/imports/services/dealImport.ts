@@ -144,7 +144,13 @@ export async function importDeals(
     results.push(
       await saveRow(row.line, async () => {
         const companyId = await companyOf(found.company);
-        const key = `${companyId ?? `new:${JSON.stringify(found.company)}`}|${found.name.toLowerCase()}`;
+        const companyKey =
+          companyId ??
+          `new:${JSON.stringify({
+            name: found.company.name?.toLowerCase() ?? null,
+            domain: found.company.domain,
+          })}`;
+        const key = `${companyKey}|${found.name.toLowerCase()}`;
         if (existing.has(key)) {
           if (run.duplicates === "skip") return "skipped";
           const id = existing.get(key);

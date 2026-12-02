@@ -64,6 +64,7 @@ export function recordKey(ref: RecordRef): string {
 
 function parseRef(raw: string): RecordRef | null {
   const separator = raw.indexOf(":");
+  if (separator < 0) return null;
   const kind = RECORD_KINDS.find(
     (candidate) => candidate === raw.slice(0, separator),
   );

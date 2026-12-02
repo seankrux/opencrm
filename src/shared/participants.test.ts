@@ -5,6 +5,41 @@ import {
   splitName,
 } from "./participants";
 
+describe("parseAddressList", () => {
+  it("preserves a quoted nickname with a comma and the next recipient", () => {
+    expect(
+      parseAddressList(
+        '"Doe, Ana \\"Ace, Jr.\\"" <ANA@Example.TEST>, Second <SECOND@Example.TEST>',
+      ),
+    ).toEqual([
+      { email: "ana@example.test", name: 'Doe, Ana "Ace, Jr."' },
+      { email: "second@example.test", name: "Second" },
+    ]);
+  });
+
+  it("decodes quoted commas and backslashes before the closing quote", () => {
+    expect(
+      parseAddressList(
+        '"Ana\\, Jr.\\\\" <ana@example.test>, SECOND@example.test',
+      ),
+    ).toEqual([
+      { email: "ana@example.test", name: "Ana, Jr.\\" },
+      { email: "second@example.test", name: null },
+    ]);
+  });
+
+  it("keeps the first occurrence and skips malformed addresses", () => {
+    expect(
+      parseAddressList(
+        '"Doe, Ana" < ANA@Example.TEST >, Ana <ana@example.test>, invalid, Second <SECOND@example.test>',
+      ),
+    ).toEqual([
+      { email: "ana@example.test", name: "Doe, Ana" },
+      { email: "second@example.test", name: "Second" },
+    ]);
+  });
+});
+
 // The one gate between an address on a thread and a contact: who is never
 // a person.
 describe("externalParticipants", () => {

@@ -22,7 +22,8 @@ export type Target = {
 const normalize = (value: string) =>
   value
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ")
+    .normalize("NFC")
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, " ")
     .trim();
 
 /** Where a column of `entity` can go: built-in fields, then custom ones. */

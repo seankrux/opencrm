@@ -21,6 +21,17 @@ In `pnpm dev` the light/dark pick stays in this browser's localStorage. The shar
 
 `pnpm db:seed:local` fills the local database with a demo workspace, Bramblewood (a made-up coffee-gear brand): companies and contacts, a "Backlink outreach" list of publications and a "Networking" list of people, each with stages and a few Due, one deal (so deals are on), notes, an overdue task and stage changes. It writes into the organization `pnpm dev` signs you in as, so run `pnpm dev` once first (it applies the migrations), then the seed, and reload. Running it again resets the demo records and leaves the rest. The SQL is [scripts/seed-demo.sql](../scripts/seed-demo.sql); it runs `everyapp db query --local`, never against a deployed database (with its comment lines taken out: the CLI reads SQL that starts with `--` as a flag).
 
+## Verify your changes
+
+Use Node.js 22 (22.18.0 or later) and pnpm 10.34.5. Run these commands from the repository root to match CI.
+
+```bash
+pnpm install --frozen-lockfile
+pnpm ci:check
+```
+
+`pnpm ci:check` runs Prettier, Knip, Worker type generation, TypeScript, Oxlint, Vitest, and the production build. For a focused test run, use `pnpm test`.
+
 ## Deploy your own changes
 
 `pnpm everyapp install https://github.com/every-app/open-crm` installs the latest release, which the Release workflow publishes on every push to the default branch; run it again later to update. `pnpm everyapp configure crm` walks the CRM's optional features (Gmail and Google Calendar, Outlook, organization erasure) with their setup steps. Any one setting can also be set on its own with `pnpm everyapp secret set <NAME>`.

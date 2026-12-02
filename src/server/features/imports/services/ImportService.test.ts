@@ -36,14 +36,14 @@ function chunk(
 const outcomes = (result: { results: { outcome: string }[] }) =>
   result.results.map((row) => row.outcome);
 
-describe("ImportService", () => {
-  beforeEach(async () => {
-    await database.exec(
-      `DELETE FROM field_value; DELETE FROM activity; DELETE FROM deal; DELETE FROM contact; DELETE FROM company; DELETE FROM workspace; DELETE FROM member; DELETE FROM organization; DELETE FROM "user";`,
-    );
-    await database.seedTwoOrganizations();
-  });
+beforeEach(async () => {
+  await database.exec(
+    `DELETE FROM field_value; DELETE FROM activity; DELETE FROM deal; DELETE FROM contact; DELETE FROM company; DELETE FROM workspace; DELETE FROM member; DELETE FROM organization; DELETE FROM "user";`,
+  );
+  await database.seedTwoOrganizations();
+});
 
+describe("ImportService", () => {
   it("finds companies by domain, skips or updates them, and creates nothing twice", async () => {
     await database.exec(
       `INSERT INTO company (id, organization_id, name, domain) VALUES ('co_acme', 'org_a', 'acme.com', 'acme.com')`,
@@ -340,4 +340,53 @@ describe("ImportService", () => {
       ImportService.importChunk(B, chunk("CONTACT", rows, { listId: list.id })),
     ).rejects.toThrow("No list");
   });
+});
+
+describe("ImportService deal previews", () => {
+  it.each([
+    ["skip", "skipped", "Original terms"],
+    ["update", "updated", "Revised terms"],
+  ] as const)(
+    "previews deal duplicates at new companies under %s policy",
+    async (duplicates, duplicateOutcome, description) => {
+      const rows: Record<string, string>[] = [
+        {
+          name: "Renewal",
+          company: "Northwind Labs",
+          description: "Original terms",
+        },
+        {
+          name: "Renewal",
+          company: "NORTHWIND LABS",
+          description: "Revised terms",
+        },
+        { name: "Renewal", company: "Fabrikam Labs" },
+      ];
+      const preview = await ImportService.importChunk(
+        A,
+        chunk("DEAL", rows, { duplicates, dryRun: true }),
+      );
+      expect(await database.rows("SELECT id FROM company")).toEqual([]);
+      expect(await database.rows("SELECT id FROM deal")).toEqual([]);
+
+      const imported = await ImportService.importChunk(
+        A,
+        chunk("DEAL", rows, { duplicates }),
+      );
+      expect(outcomes(imported)).toEqual([
+        "created",
+        duplicateOutcome,
+        "created",
+      ]);
+      expect(
+        await database.rows(
+          "SELECT c.name AS company, d.description FROM deal d JOIN company c ON c.id = d.company_id WHERE d.organization_id = 'org_a' ORDER BY c.name",
+        ),
+      ).toEqual([
+        { company: "Fabrikam Labs", description: null },
+        { company: "Northwind Labs", description },
+      ]);
+      expect(outcomes(preview)).toEqual(outcomes(imported));
+    },
+  );
 });

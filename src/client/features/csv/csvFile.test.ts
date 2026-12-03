@@ -21,3 +21,21 @@ describe("parseCsv", () => {
     });
   });
 });
+
+describe("CSV quote errors", () => {
+  it.each([
+    'Name,Email\n"Broken,broken@example.test\nValid,valid@example.test',
+    'Name,Email\n"Broken"x,broken@example.test\nValid,valid@example.test',
+  ])("rejects malformed quotes instead of mapping partial rows", (text) => {
+    expect(parseCsv(text)).toEqual({
+      error: "Fix the malformed quotation marks in the CSV and try again.",
+    });
+  });
+
+  it("still accepts a one-column CSV with escaped quotes", () => {
+    expect(parseCsv('Name\n"Jane ""JJ"", Example"\n')).toEqual({
+      headers: ["Name"],
+      rows: [['Jane "JJ", Example']],
+    });
+  });
+});

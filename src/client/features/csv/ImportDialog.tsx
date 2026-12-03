@@ -24,7 +24,7 @@ import {
   LIST_STAGE_TARGET,
   type ImportDuplicates,
 } from "@/shared/imports";
-import { parseCsv, type ParsedCsv } from "./csvFile";
+import { parseImportCsv, type ParsedCsv } from "./csvFile";
 import { downloadCsv } from "./download";
 import { useImportList, type Landing } from "./ImportListChoice";
 import {
@@ -111,16 +111,9 @@ export function ImportDialog({
 
   const pick = async (picked: File | undefined) => {
     if (!picked) return;
-    const csv = parseCsv(await picked.text());
-    if (csv.rows.length === 0) {
-      setStep({ name: "pick", error: "No rows under the header row." });
-      return;
-    }
-    if (csv.rows.length > IMPORT_MAX_ROWS) {
-      setStep({
-        name: "pick",
-        error: `That file has ${csv.rows.length.toLocaleString()} rows. Import at most ${IMPORT_MAX_ROWS.toLocaleString()} at a time.`,
-      });
+    const csv = parseImportCsv(await picked.text());
+    if ("error" in csv) {
+      setStep({ name: "pick", error: csv.error });
       return;
     }
     setFile({ name: picked.name, csv });

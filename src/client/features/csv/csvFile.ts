@@ -1,4 +1,5 @@
 import Papa from "papaparse";
+import { IMPORT_MAX_ROWS } from "@/shared/imports";
 
 // Reading a CSV a person picked, in the browser: spreadsheets export with a
 // byte order mark, Windows line endings, quoted commas and line breaks
@@ -11,11 +12,16 @@ export type ParsedCsv = {
   rows: string[][];
 };
 
-/** The file's header and rows; blank lines are dropped. */
-export function parseCsv(text: string): ParsedCsv {
+/** The file's header and rows, or an error when quotes prevent reliable parsing. */
+export function parseCsv(text: string): ParsedCsv | { error: string } {
   const parsed = Papa.parse<string[]>(text.replace(/^﻿/, ""), {
     skipEmptyLines: "greedy",
   });
+  if (parsed.errors.some((error) => error.type === "Quotes")) {
+    return {
+      error: "Fix the malformed quotation marks in the CSV and try again.",
+    };
+  }
   const [header = [], ...rows] = parsed.data;
   const headers = header.map(
     (name, index) => name.trim() || `Column ${index + 1}`,
@@ -26,4 +32,19 @@ export function parseCsv(text: string): ParsedCsv {
       headers.map((_, index) => (row[index] ?? "").trim()),
     ),
   };
+}
+
+/** A picked import file can proceed to column mapping once its rows are valid. */
+export function parseImportCsv(text: string): ParsedCsv | { error: string } {
+  const csv = parseCsv(text);
+  if ("error" in csv) return csv;
+  if (csv.rows.length === 0) {
+    return { error: "No rows under the header row." };
+  }
+  if (csv.rows.length > IMPORT_MAX_ROWS) {
+    return {
+      error: `That file has ${csv.rows.length.toLocaleString()} rows. Import at most ${IMPORT_MAX_ROWS.toLocaleString()} at a time.`,
+    };
+  }
+  return csv;
 }

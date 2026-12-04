@@ -12,5 +12,10 @@ export function downloadBlob(filename: string, blob: Blob): void {
 
 /** Saves `csv` as a file called `filename`, from the browser. */
 export function downloadCsv(filename: string, csv: string): void {
-  downloadBlob(filename, new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  const marker = "\uFEFF";
+  const content = csv.startsWith(marker) ? csv : marker + csv;
+  downloadBlob(
+    filename,
+    new Blob([content], { type: "text/csv;charset=utf-8" }),
+  );
 }

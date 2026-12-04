@@ -137,15 +137,16 @@ export function listInputFromSearch<TSort extends string>(
 ) {
   const archived = search.archived ?? false;
   // The Archived column, and its sort, are the Archived view's alone.
-  const sort =
-    search.sort === "archivedAt" && !archived ? undefined : search.sort;
+  const sortAllowed = archived || search.sort !== "archivedAt";
+  const sort = sortAllowed ? search.sort : undefined;
+  const dir = sortAllowed ? search.dir : undefined;
   return {
     q: search.q?.trim() ?? "",
     owner: search.owner ?? [],
     archived,
     fields: search.fields ?? {},
     sort: sort ?? defaults.sort,
-    dir: search.dir ?? (sort ? "asc" : defaults.dir),
+    dir: dir ?? (sort ? "asc" : defaults.dir),
     page: search.page ?? 1,
     pageSize: LIST_PAGE_SIZE,
   };

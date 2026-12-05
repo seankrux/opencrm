@@ -9,6 +9,8 @@ export type ParsedCsv = {
   headers: string[];
   /** The rows under it, each as long as the header row. */
   rows: string[][];
+  /** One-based data row with populated cells beyond the header, if present. */
+  overflowRow?: number;
 };
 
 /** The file's header and rows; blank lines are dropped. */
@@ -20,8 +22,12 @@ export function parseCsv(text: string): ParsedCsv {
   const headers = header.map(
     (name, index) => name.trim() || `Column ${index + 1}`,
   );
+  const overflowIndex = rows.findIndex((row) =>
+    row.slice(headers.length).some((cell) => cell.trim() !== ""),
+  );
   return {
     headers,
+    ...(overflowIndex === -1 ? {} : { overflowRow: overflowIndex + 1 }),
     rows: rows.map((row) =>
       headers.map((_, index) => (row[index] ?? "").trim()),
     ),

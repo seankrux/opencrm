@@ -65,6 +65,17 @@ type Step =
       error: string | null;
     };
 
+function importFileError(csv: ParsedCsv): string | null {
+  if (csv.overflowRow !== undefined) {
+    return `Data row ${csv.overflowRow} has values past the last header. Add the missing headers or remove the extra values.`;
+  }
+  if (csv.rows.length === 0) return "No rows under the header row.";
+  if (csv.rows.length > IMPORT_MAX_ROWS) {
+    return `That file has ${csv.rows.length.toLocaleString()} rows. Import at most ${IMPORT_MAX_ROWS.toLocaleString()} at a time.`;
+  }
+  return null;
+}
+
 /** The import dialog of a list page; render it only while it is open. */
 export function ImportDialog({
   entity,
@@ -112,15 +123,9 @@ export function ImportDialog({
   const pick = async (picked: File | undefined) => {
     if (!picked) return;
     const csv = parseCsv(await picked.text());
-    if (csv.rows.length === 0) {
-      setStep({ name: "pick", error: "No rows under the header row." });
-      return;
-    }
-    if (csv.rows.length > IMPORT_MAX_ROWS) {
-      setStep({
-        name: "pick",
-        error: `That file has ${csv.rows.length.toLocaleString()} rows. Import at most ${IMPORT_MAX_ROWS.toLocaleString()} at a time.`,
-      });
+    const error = importFileError(csv);
+    if (error) {
+      setStep({ name: "pick", error });
       return;
     }
     setFile({ name: picked.name, csv });

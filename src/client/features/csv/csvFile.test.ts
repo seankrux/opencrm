@@ -14,6 +14,23 @@ describe("parseCsv", () => {
     });
   });
 
+  it("reports the logical data row with a non-empty value past the header", () => {
+    const csv = parseCsv(
+      'Name,Email\n"Acme\nInc.",acme@example.com, \nTeam,team@example.com,extra\n',
+    );
+    expect(csv.overflowRow).toBe(2);
+  });
+
+  it("allows blank trailing cells and pads short rows", () => {
+    expect(parseCsv("Name,Email\nAcme,, \nTeam\n")).toEqual({
+      headers: ["Name", "Email"],
+      rows: [
+        ["Acme", ""],
+        ["Team", ""],
+      ],
+    });
+  });
+
   it("takes a file with only its header row", () => {
     expect(parseCsv("Name,Email\n")).toEqual({
       headers: ["Name", "Email"],

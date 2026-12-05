@@ -21,9 +21,9 @@ function initials(name: string): string {
   const first = parts[0];
   if (!first) return "?";
   const last = parts.length > 1 ? parts[parts.length - 1] : undefined;
-  return (
-    last ? first.slice(0, 1) + last.slice(0, 1) : first.slice(0, 2)
-  ).toUpperCase();
+  const [firstInitial, secondInitial = ""] = first;
+  const [lastInitial] = last ?? "";
+  return (firstInitial + (lastInitial ?? secondInitial)).toUpperCase();
 }
 
 /**

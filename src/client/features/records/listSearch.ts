@@ -211,8 +211,17 @@ export function searchFromSavedView<TSearch extends RecordListSearch>(
   filters: Record<string, unknown>,
   current: AppSearch & ListMembershipSearch,
 ): TSearch & AppSearch {
+  const saved = schema.parse(filters);
   return {
-    ...schema.parse(filters),
+    ...saved,
+    ...("list" in saved && saved.list
+      ? {
+          list: undefined,
+          stage: undefined,
+          listDue: undefined,
+          view: undefined,
+        }
+      : {}),
     page: undefined,
     ...pick(current, APP_SEARCH_KEYS),
     ...(current.list

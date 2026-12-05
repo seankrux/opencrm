@@ -28,6 +28,32 @@ describe("saved views and lists", () => {
     ).toMatchObject({ stage: ["DEMO_BOOKED"] });
   });
 
+  it("drops an old saved list and board when applying the view outside a list", () => {
+    expect(
+      searchFromSavedView(
+        contactListSearchSchema,
+        {
+          q: "ana",
+          list: "old-list",
+          stage: ["old-stage"],
+          listDue: true,
+          view: "board",
+        },
+        {},
+      ),
+    ).toMatchObject({
+      q: "ana",
+      list: undefined,
+      stage: undefined,
+      listDue: undefined,
+      view: undefined,
+    });
+
+    expect(
+      searchFromSavedView(dealListSearchSchema, { stage: ["DEMO_BOOKED"] }, {}),
+    ).toMatchObject({ stage: ["DEMO_BOOKED"] });
+  });
+
   it("applies a view inside a list without leaving the list or its stage tab", () => {
     expect(
       searchFromSavedView(

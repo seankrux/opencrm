@@ -112,6 +112,13 @@ export function ImportDialog({
   const pick = async (picked: File | undefined) => {
     if (!picked) return;
     const csv = parseCsv(await picked.text());
+    if (csv.overflowRow !== undefined) {
+      setStep({
+        name: "pick",
+        error: `Data row ${csv.overflowRow} has values past the last header. Add the missing headers or remove the extra values.`,
+      });
+      return;
+    }
     if (csv.rows.length === 0) {
       setStep({ name: "pick", error: "No rows under the header row." });
       return;
